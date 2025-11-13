@@ -1,15 +1,83 @@
 <!DOCTYPE html>
-
 <html>
-	<head>
-		<link rel="manifest" href="manifest.json" />
-		<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no">
-	</head>
-	<body>
-		<canvas id="screen"></canvas>
-		<div id="ui"></div>
-		<div id="transition-layer"></div>
+<head>
+  <meta charset="utf-8">
+  <title>Polytrack</title>
+  <style>
+    /* Basic loading styles */
+    body { margin: 0; background-color: #282c34; }
+    .loader {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      color: white;
+      font-family: sans-serif;
+      font-size: 2em;
+      text-align: center;
+    }
+  </style>
 
-		<script type="module" src="main.bundle.js" defer></script>
-	</body>
+  <script>
+    (async function() {
+      // --- CONFIGURE THESE ---
+      // 1. The URL of your login app's validator
+      const VALIDATE_URL = 'https://density006password.vercel.app/api/validate-polytrack-pass';
+      // 2. The URL of your login page (to send unauthorized users)
+      const LOGIN_PAGE_URL = 'https://density006password.vercel.app/login';
+
+      const loader = document.getElementById('auth-loader');
+
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const token = params.get('token');
+
+        if (!token) {
+          throw new Error('No authentication token.');
+        }
+
+        // Remove token from URL bar so it can't be copied
+        window.history.replaceState({}, document.title, window.location.pathname);
+
+        // Send the "pass" to the validator API
+        const response = await fetch(VALIDATE_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ token: token })
+        });
+
+        const data = await response.json();
+
+        if (!data.ok) {
+          throw new Error(data.message || 'Invalid token.');
+        }
+
+        // --- SUCCESS ---
+        console.log('User authenticated:', data.user.username);
+        loader.textContent = 'Authenticated. Loading game...';
+        // Now we load the game
+        loadGame();
+
+      } catch (err) {
+        // --- FAILURE ---
+        console.error(err.message);
+        alert('Authentication failed. Redirecting to login.');
+        window.location.href = `${LOGIN_PAGE_URL}?error=${encodeURIComponent(err.message)}`;
+      }
+    })();
+
+    function loadGame() {
+      // This function creates the script tag to load the main game
+      // *after* validation is successful.
+      var gameScript = document.createElement('script');
+      gameScript.src = 'main.bundle.js'; //
+      document.body.appendChild(gameScript);
+    }
+  </script>
+</head>
+<body>
+  <div id="auth-loader" class="loader">
+    Authenticating...
+  </div>
+  </body>
 </html>
