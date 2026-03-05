@@ -1,0 +1,9 @@
+{
+  "redirects": [
+    {
+      "source": "/(.*)",
+      "destination": "https://density006password.vercel.app/polytrack",
+      "permanent": true
+    }
+  ]
+}
